@@ -30,6 +30,8 @@ public class UsuarioServlet extends HttpServlet {
 
     protected void service(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         String accion = request.getParameter("accion");
+        System.out.println("Acción recibida: " + request.getParameter("accion"));
+        System.out.println("Context Path: " + request.getContextPath());
 
         if (accion == null) {
             response.sendRedirect("login.jsp");
@@ -84,7 +86,8 @@ public class UsuarioServlet extends HttpServlet {
         if (session != null) {
             session.invalidate();
         }
-        response.sendRedirect("login.jsp");
+        response.sendRedirect(request.getContextPath() + "/Vistas/index.jsp");
+
     }
 
     //metodo para registrar

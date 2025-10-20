@@ -3,6 +3,7 @@ package com.odontocore.controller;
 import com.odontocore.interfaces.CitaDAO;
 import com.odontocore.interfaces.OdontologoDAO;
 import com.odontocore.interfaces.PacienteDAO;
+import com.odontocore.interfaces.ServicioDAO;
 import com.odontocore.dao.CitaDAOImpl;
 import com.odontocore.dao.OdontologoDAOImpl;
 import com.odontocore.dao.PacienteDAOImpl;
@@ -10,13 +11,13 @@ import com.odontocore.dao.ServicioDAOImpl;
 import com.odontocore.model.Cita;
 import com.odontocore.model.Paciente;
 import com.odontocore.model.Servicio;
+import com.odontocore.model.Odontologo;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession; 
 
 import java.io.IOException;
 import java.text.ParseException;
@@ -28,10 +29,11 @@ import java.util.List;
 public class CitaServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
-    private CitaDAO citaDAO;
-    private PacienteDAO pacienteDAO;
-    private OdontologoDAO odontologoDAO;
-
+    private CitaDAO citaDAO = new CitaDAOImpl();
+    private PacienteDAO pacienteDAO = new PacienteDAOImpl();
+    private OdontologoDAO odontologoDAO = new OdontologoDAOImpl();
+    private ServicioDAO servicioDAO = new ServicioDAOImpl(); 
+    
     public CitaServlet() {
         super();
         this.citaDAO = new CitaDAOImpl();
@@ -39,27 +41,33 @@ public class CitaServlet extends HttpServlet {
         this.odontologoDAO = new OdontologoDAOImpl();
     }
 
-    protected void service(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        String accion = request.getParameter("accion");
+    protected void service(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
 
-  
+        String accion = request.getParameter("accion");
         if (accion == null) {
-            accion = "verPortal"; // por defecto muestra portal de servicios al paciente
+            accion = "listar";
         }
 
         switch (accion) {
-            // acciones paciente
             case "verPortal":
                 mostrarPortal(request, response);
                 break;
             case "solicitar":
                 solicitarCita(request, response);
                 break;
-
-            //acciones personal 
-            case "verAgenda":
-                verAgenda(request, response);
+            case "listar":
+                listarTodasCitas(request, response);
                 break;
+            case "cargarEditar":
+                cargarCitaEditar(request, response);
+                break;
+
+                
+            case "actualizar":
+                actualizarCita(request, response);
+                break;
+
             case "confirmar":
                 confirmarCita(request, response);
                 break;
@@ -67,36 +75,38 @@ public class CitaServlet extends HttpServlet {
                 cancelarCita(request, response);
                 break;
             case "registrarManual":
-                 registrarCitaManual(request, response);
-                 break;
+                mostrarFormularioCita(request, response);
+                break;
+            case "guardarCitaManual":
+                registrarCitaManual(request, response);
+                break;
             default:
-                mostrarPortal(request, response);
+                listarTodasCitas(request, response);
+                break;
         }
     }
 
-    //metodos para el paciente
+    // ===================== MÉTODOS PARA PACIENTES =====================
 
-    private void mostrarPortal(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-       
+    private void mostrarPortal(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
         List<Servicio> servicios = new ServicioDAOImpl().listar();
         request.setAttribute("servicios", servicios);
         request.getRequestDispatcher("portalServicios.jsp").forward(request, response);
     }
 
-    private void solicitarCita(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+    private void solicitarCita(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
         try {
-            // 1. Obtener datos del formulario de solicitud
             String dniPaciente = request.getParameter("txtDni");
             String nombresPaciente = request.getParameter("txtNombres");
             String apellidosPaciente = request.getParameter("txtApellidos");
             String emailPaciente = request.getParameter("txtEmail");
             String telefonoPaciente = request.getParameter("txtTelefono");
-            
-            // puede ser que el formulario envíe la fecha y la hora
-            String fechaHoraStr = request.getParameter("txtFechaHora"); 
+            String fechaHoraStr = request.getParameter("txtFechaHora");
             int idOdontologo = Integer.parseInt(request.getParameter("cmbOdontologo"));
-            
-            // bucar o registrar al paciente
+            int idServicio = Integer.parseInt(request.getParameter("cmbServicio"));
+
             Paciente paciente = pacienteDAO.buscarPorDni(dniPaciente);
             if (paciente == null) {
                 paciente = new Paciente();
@@ -106,65 +116,75 @@ public class CitaServlet extends HttpServlet {
                 paciente.setEmail(emailPaciente);
                 paciente.setTelefono(telefonoPaciente);
                 pacienteDAO.registrar(paciente);
-                // vollvemos a buscarlo para obtener el ID generado
                 paciente = pacienteDAO.buscarPorDni(dniPaciente);
             }
 
-           
             Cita nuevaCita = new Cita();
-            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm");
             Date fechaHora = sdf.parse(fechaHoraStr);
 
             nuevaCita.setFechaHora(fechaHora);
-            nuevaCita.setEstadoCita("Solicitada"); // Estado inicial
+            nuevaCita.setEstadoCita("Solicitada");
             nuevaCita.setIdPaciente(paciente.getIdPaciente());
             nuevaCita.setIdOdontologo(idOdontologo);
-            
-            
+            nuevaCita.setServicio(new ServicioDAOImpl().buscarPorId(idServicio));
+
             int resultado = citaDAO.registrar(nuevaCita);
 
-           
             if (resultado > 0) {
-                 request.setAttribute("mensajeExito", "Su solicitud de cita ha sido enviada. Recibirá una confirmación por email.");
+                request.setAttribute("mensajeExito", "Su solicitud de cita ha sido enviada.");
             } else {
-                 request.setAttribute("mensajeError", "No se pudo registrar su solicitud. Intente nuevamente.");
+                request.setAttribute("mensajeError", "No se pudo registrar su solicitud.");
             }
-             request.getRequestDispatcher("portalConfirmacion.jsp").forward(request, response); // Una página simple de confirmación
+            request.getRequestDispatcher("portalConfirmacion.jsp").forward(request, response);
 
         } catch (ParseException e) {
-            request.setAttribute("mensajeError", "El formato de fecha u hora es incorrecto.");
+            request.setAttribute("mensajeError", "Formato de fecha/hora incorrecto.");
             e.printStackTrace();
             request.getRequestDispatcher("portalServicios.jsp").forward(request, response);
         } catch (NumberFormatException e) {
-            request.setAttribute("mensajeError", "Hubo un error con los datos numéricos.");
+            request.setAttribute("mensajeError", "Error con datos numéricos.");
             e.printStackTrace();
             request.getRequestDispatcher("portalServicios.jsp").forward(request, response);
         }
     }
 
-    // metodos para el personal 
+    // ===================== MÉTODOS PARA PERSONAL =====================
 
-    private void verAgenda(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-        // Lógica para mostrar la agenda. Podría filtrar por fecha.
-        // por mientras listamos todas las citas solicitadas para que puedan ser gestionadas.
-        List<Cita> citasSolicitadas = citaDAO.listarPorEstado("Solicitada");
-        request.setAttribute("listaCitasSolicitadas", citasSolicitadas);
-        
-        // También podríamos cargar la lista de todas las citas del día
-        List<Cita> citasDelDia = citaDAO.listarPorFecha(new Date()); // hoy
-         request.setAttribute("listaCitasDelDia", citasDelDia);
+    private void listarTodasCitas(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
 
-        request.getRequestDispatcher("Vistas/cita/gestionarAgenda.jsp").forward(request, response);
+        List<Cita> lista = citaDAO.listarTodas();
+        System.out.println("📋 Entrando a listarTodasCitas()...");
+        System.out.println("🧾 Total citas encontradas: " + (lista != null ? lista.size() : 0));
+        for (Cita c : lista) {
+            System.out.println("➡️ Cita ID: " + c.getIdCita() + 
+                               " | Paciente ID: " + c.getIdPaciente() + 
+                               " | Odontólogo ID: " + c.getIdOdontologo() + 
+                               " | Estado: " + c.getEstadoCita());
+        }
+
+        List<Servicio> listaServicios = new ServicioDAOImpl().listar();
+        List<Odontologo> listaOdontologos = odontologoDAO.listarTodos();
+        List<Paciente> listaPacientes = pacienteDAO.listar();
+
+        request.setAttribute("listaCitas", lista);
+        request.setAttribute("listaServicios", listaServicios);
+        request.setAttribute("listaOdontologos", listaOdontologos);
+        request.setAttribute("listaPacientes", listaPacientes);
+
+        request.getRequestDispatcher("Vistas/admin/gestionarCita.jsp").forward(request, response);
     }
-    
-    private void confirmarCita(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+
+
+    private void confirmarCita(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
         try {
             int idCita = Integer.parseInt(request.getParameter("idCita"));
             int resultado = citaDAO.actualizarEstado(idCita, "Confirmada");
-            
+
             if (resultado > 0) {
                 request.setAttribute("mensajeExito", "Cita confirmada correctamente.");
-                
             } else {
                 request.setAttribute("mensajeError", "No se pudo confirmar la cita.");
             }
@@ -172,14 +192,15 @@ public class CitaServlet extends HttpServlet {
             request.setAttribute("mensajeError", "ID de cita inválido.");
             e.printStackTrace();
         }
-        verAgenda(request, response); //cargar de nuevo vista de la agenda
+        listarTodasCitas(request, response);
     }
 
-    private void cancelarCita(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-         try {
+    private void cancelarCita(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        try {
             int idCita = Integer.parseInt(request.getParameter("idCita"));
             int resultado = citaDAO.actualizarEstado(idCita, "Cancelada");
-            
+
             if (resultado > 0) {
                 request.setAttribute("mensajeExito", "Cita cancelada correctamente.");
             } else {
@@ -189,12 +210,137 @@ public class CitaServlet extends HttpServlet {
             request.setAttribute("mensajeError", "ID de cita inválido.");
             e.printStackTrace();
         }
-        verAgenda(request, response);
+        listarTodasCitas(request, response);
+    }
+
+    // ===================== NUEVO: FORMULARIO MANUAL =====================
+
+    private void mostrarFormularioCita(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        List<Cita> listaCitas = citaDAO.listarTodas();
+        List<Servicio> listaServicios = new ServicioDAOImpl().listar();
+        List<Odontologo> listaOdontologos = odontologoDAO.listarTodos();
+        List<Paciente> listaPacientes = pacienteDAO.listar();
+
+        request.setAttribute("listaCitas", listaCitas);
+        request.setAttribute("listaServicios", listaServicios);
+        request.setAttribute("listaOdontologos", listaOdontologos);
+        request.setAttribute("listaPacientes", listaPacientes);
+        request.setAttribute("abrirModal", true);
+
+        request.getRequestDispatcher("Vistas/admin/gestionarCita.jsp").forward(request, response);
+    }
+
+    private void registrarCitaManual(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        try {
+            int idPaciente = Integer.parseInt(request.getParameter("cmbPaciente"));
+            int idOdontologo = Integer.parseInt(request.getParameter("cmbOdontologo"));
+            int idServicio = Integer.parseInt(request.getParameter("cmbServicio"));
+            String fechaHoraStr = request.getParameter("txtFechaHora");
+            String estado = request.getParameter("cmbEstado");
+            
+            System.out.println("🧩 Entrando a registrarCitaManual...");
+            System.out.println("Paciente: " + idPaciente);
+            System.out.println("Odontólogo: " + idOdontologo);
+            System.out.println("Servicio: " + idServicio);
+            System.out.println("Fecha y hora: " + fechaHoraStr);
+
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm");
+            Date fechaHora = sdf.parse(fechaHoraStr);
+
+            Cita nueva = new Cita();
+            nueva.setFechaHora(fechaHora);
+            nueva.setEstadoCita(estado);
+            nueva.setIdPaciente(idPaciente);
+            nueva.setIdOdontologo(idOdontologo);
+            nueva.setServicio(new ServicioDAOImpl().buscarPorId(idServicio));
+            nueva.setIdServicio(idServicio); 
+
+            int resultado = citaDAO.registrar(nueva);
+
+            if (resultado > 0) {
+                System.out.println("✅ Cita registrada correctamente.");
+                response.sendRedirect("CitaServlet?accion=listar");
+            } else {
+                System.out.println("❌ Error al registrar cita.");
+                response.sendRedirect("CitaServlet?accion=listar&error=1");
+            }
+
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("mensajeError", "Error al registrar la cita: " + e.getMessage());
+        }
+        
+        
+       
+        
+
     }
     
-    private void registrarCitaManual(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
-      
-        System.out.println("REGISTRA CON LA MANO NO MAS HIJO MIO");
-        verAgenda(request, response);
+ // ===================== EDITAR / ACTUALIZAR CITA =====================
+
+   
+
+    private void actualizarCita(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        try {
+            int idCita = Integer.parseInt(request.getParameter("idCita"));
+            int idPaciente = Integer.parseInt(request.getParameter("cmbPaciente"));
+            int idOdontologo = Integer.parseInt(request.getParameter("cmbOdontologo"));
+            int idServicio = Integer.parseInt(request.getParameter("cmbServicio"));
+            String fechaHoraStr = request.getParameter("txtFechaHora");
+            String estado = request.getParameter("cmbEstado");
+
+            SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm");
+            Date fechaHora = sdf.parse(fechaHoraStr);
+
+            Cita cita = new Cita();
+            cita.setIdCita(idCita);
+            cita.setFechaHora(fechaHora);
+            cita.setEstadoCita(estado);
+            cita.setIdPaciente(idPaciente);
+            cita.setIdOdontologo(idOdontologo);
+            cita.setServicio(new ServicioDAOImpl().buscarPorId(idServicio));
+
+            int resultado = citaDAO.actualizar(cita);
+
+            if (resultado > 0) {
+                request.setAttribute("mensajeExito", "Cita actualizada correctamente.");
+            } else {
+                request.setAttribute("mensajeError", "No se pudo actualizar la cita.");
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("mensajeError", "Error al actualizar la cita: " + e.getMessage());
+        }
+
+        listarTodasCitas(request, response);
     }
+    
+    private void cargarCitaEditar(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+
+        try {
+        	int idCita = Integer.parseInt(request.getParameter("idCita"));
+        	Cita citaEditar = citaDAO.buscarPorId(idCita);
+        	request.setAttribute("citaEditar", citaEditar);
+        	request.setAttribute("listaPacientes", pacienteDAO.listar());
+        	request.setAttribute("listaOdontologos", odontologoDAO.listarTodos());
+        	request.setAttribute("listaServicios", servicioDAO.listar());
+        	request.getRequestDispatcher("Vistas/admin/gestionarCita.jsp").forward(request, response);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute("mensajeError", "No se pudo cargar la cita: " + e.getMessage());
+            listarTodasCitas(request, response);
+        }
+    }
+
+
 }

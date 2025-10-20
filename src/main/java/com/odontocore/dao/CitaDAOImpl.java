@@ -4,6 +4,7 @@ import com.odontocore.interfaces.CitaDAO;
 import com.odontocore.model.Cita;
 import com.odontocore.model.Odontologo;
 import com.odontocore.model.Paciente;
+import com.odontocore.model.Servicio;
 import com.odontocore.util.MySqlConexion;
 
 import java.sql.*; 
@@ -14,36 +15,61 @@ import java.util.Date;
 
 public class CitaDAOImpl implements CitaDAO {
 
+  
     @Override
     public int registrar(Cita cita) {
         int resultado = 0;
         Connection cn = null;
         PreparedStatement pstm = null;
-     
+        ResultSet rs = null;
         String sql = "INSERT INTO Cita (fechaHora, estadoCita, idPaciente, idOdontologo) VALUES (?, ?, ?, ?)";
+        String sql2 = "INSERT INTO CitaServicio (idCita, idServicio) VALUES (?, ?)";
 
         try {
             cn = MySqlConexion.getConexion();
-            pstm = cn.prepareStatement(sql);
+            cn.setAutoCommit(false); // ✅ para hacer transacción
 
-            //convertir java.util.Date a java.sql.Timestamp
+            // 1. Insertar en tabla Cita
+            pstm = cn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             pstm.setTimestamp(1, new Timestamp(cita.getFechaHora().getTime()));
             pstm.setString(2, cita.getEstadoCita());
             pstm.setInt(3, cita.getIdPaciente());
             pstm.setInt(4, cita.getIdOdontologo());
-
             resultado = pstm.executeUpdate();
 
-            // aqui iría la lógica adicional si registramos citaServicio al mismo tiempo
+            // 2. Obtener ID generado
+            rs = pstm.getGeneratedKeys();
+            int idGenerado = 0;
+            if (rs.next()) {
+                idGenerado = rs.getInt(1);
+            }
+
+            // 3. Insertar en tabla CitaServicio
+            if (idGenerado > 0 && cita.getIdServicio() > 0) {
+                PreparedStatement ps2 = cn.prepareStatement(sql2);
+                ps2.setInt(1, idGenerado);
+                ps2.setInt(2, cita.getIdServicio());
+                ps2.executeUpdate();
+                ps2.close();
+            }
+
+            cn.commit(); // ✅ confirmar todo
+            System.out.println("✅ Cita registrada correctamente con servicio.");
 
         } catch (SQLException e) {
+            try {
+                if (cn != null) cn.rollback(); // ❌ si algo falla
+            } catch (SQLException ex) {
+                ex.printStackTrace();
+            }
             System.err.println("Error al registrar cita: " + e.getMessage());
             e.printStackTrace();
         } finally {
-            cerrarRecursos(cn, pstm, null);
+            cerrarRecursos(cn, pstm, rs);
         }
         return resultado;
     }
+
 
     @Override
     public int actualizar(Cita cita) {
@@ -251,17 +277,23 @@ public class CitaDAOImpl implements CitaDAO {
     }
 
 
+    
     @Override
     public List<Cita> listarTodas() {
         List<Cita> listaCitas = new ArrayList<>();
         Connection cn = null;
         PreparedStatement pstm = null;
         ResultSet rs = null;
-        String sql = "SELECT c.*, p.nombres as paciente_nombres, p.apellidos as paciente_apellidos, " +
-                     "o.nombres as odonto_nombres, o.apellidos as odonto_apellidos " +
+
+        String sql = "SELECT c.idCita, c.fechaHora, c.estadoCita, " +
+                     "p.idPaciente, p.nombres AS paciente_nombres, p.apellidos AS paciente_apellidos, " +
+                     "o.idOdontologo, o.nombres AS odonto_nombres, o.apellidos AS odonto_apellidos, " +
+                     "s.idServicio, s.nombreServicio " +
                      "FROM Cita c " +
                      "JOIN Paciente p ON c.idPaciente = p.idPaciente " +
                      "JOIN Odontologo o ON c.idOdontologo = o.idOdontologo " +
+                     "JOIN CitaServicio cs ON c.idCita = cs.idCita " +
+                     "JOIN Servicio s ON cs.idServicio = s.idServicio " +
                      "ORDER BY c.fechaHora DESC";
 
         try {
@@ -270,8 +302,33 @@ public class CitaDAOImpl implements CitaDAO {
             rs = pstm.executeQuery();
 
             while (rs.next()) {
-                 listaCitas.add(mapResultSetToCita(rs));
+                // Crear objetos relacionados
+                Paciente paciente = new Paciente();
+                paciente.setIdPaciente(rs.getInt("idPaciente"));
+                paciente.setNombres(rs.getString("paciente_nombres"));
+                paciente.setApellidos(rs.getString("paciente_apellidos"));
+
+                Odontologo odontologo = new Odontologo();
+                odontologo.setIdOdontologo(rs.getInt("idOdontologo"));
+                odontologo.setNombres(rs.getString("odonto_nombres"));
+                odontologo.setApellidos(rs.getString("odonto_apellidos"));
+
+                Servicio servicio = new Servicio();
+                servicio.setIdServicio(rs.getInt("idServicio"));
+                servicio.setNombreServicio(rs.getString("nombreServicio"));
+
+                // Crear la cita
+                Cita cita = new Cita();
+                cita.setIdCita(rs.getInt("idCita"));
+                cita.setFechaHora(rs.getTimestamp("fechaHora"));
+                cita.setEstadoCita(rs.getString("estadoCita"));
+                cita.setPaciente(paciente);
+                cita.setOdontologo(odontologo);
+                cita.setServicio(servicio);
+
+                listaCitas.add(cita);
             }
+
         } catch (SQLException e) {
             System.err.println("Error al listar todas las citas: " + e.getMessage());
             e.printStackTrace();
@@ -280,6 +337,7 @@ public class CitaDAOImpl implements CitaDAO {
         }
         return listaCitas;
     }
+
 
     @Override
     public boolean verificarDisponibilidad(int idOdontologo, Date fechaHora) {

@@ -1,8 +1,25 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 
+<%@ page import="com.odontocore.model.Usuario" %>
+<%
+    HttpSession sesion = request.getSession(false);
+    Usuario usuario = (sesion != null) ? (Usuario) sesion.getAttribute("usuarioLogueado") : null;
+
+    if (usuario == null) {
+        response.sendRedirect(request.getContextPath() + "/Vistas/index.jsp");
+        return;
+    }
+%>
+
 <%
     // Obtenemos el contexto base de la aplicación
     String base = request.getContextPath();
+%>
+
+<%
+response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+response.setHeader("Pragma", "no-cache");
+response.setDateHeader("Expires", 0);
 %>
 
 <!DOCTYPE html>
@@ -127,10 +144,11 @@
             <li><a href="<%= request.getContextPath() %>/UsuarioServlet?accion=listar" target="contentFrame"><span class="emoji">👤</span> <span class="label">Usuarios</span></a></li>
             <li><a href="<%= request.getContextPath() %>/OdontologoServlet?accion=listar" target="contentFrame"><span class="emoji">🦷</span> <span class="label">Odontólogos</span></a></li>
             <li><a href="<%= request.getContextPath() %>/PacienteServlet?accion=listar" target="contentFrame"><span class="emoji">👩‍⚕️</span> <span class="label">Pacientes</span></a></li>
-            <li><a href="#" onclick="loadPage('<%= base %>/Vistas/cita/gestionarCitas.jsp')"><span class="emoji">📅</span> <span class="label">Citas</span></a></li>
+            <li><a href="<%= request.getContextPath() %>/ServicioServlet?accion=listar" target="contentFrame"><span class="emoji">👩‍⚕️</span> <span class="label">Servicio</span></a></li>  
+            <li><a href="<%= request.getContextPath() %>/CitaServlet?accion=listar" target="contentFrame"><span class="emoji">📅</span> <span class="label">Citas</span></a></li>
             <li><a href="#" onclick="loadPage('<%= base %>/Vistas/pago/gestionarPagos.jsp')"><span class="emoji">💳</span> <span class="label">Pagos</span></a></li>
             <li><a href="#" onclick="loadPage('<%= base %>/Vistas/admin/configuracion.jsp')"><span class="emoji">⚙️</span> <span class="label">Configuración</span></a></li>
-            <li><a href="<%= base %>/UsuarioServlet?accion=logout"><span class="emoji">🚪</span> <span class="label">Cerrar sesión</span></a></li>
+            <li><a href="<%= request.getContextPath() %>/UsuarioServlet?accion=logout" id="btnLogout"><span class="emoji">🚪</span> <span class="label">Cerrar sesión</span></a></li>
         </ul>
     </div>
 
@@ -156,5 +174,26 @@
             contentFrame.src = page;
         }
     </script>
+    
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+document.getElementById('btnLogout').addEventListener('click', function(e) {
+    e.preventDefault(); // evita que se siga el enlace inmediatamente
+    Swal.fire({
+        title: '¿Cerrar sesión?',
+        text: "¿Seguro que quieres salir del sistema?",
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, salir',
+        cancelButtonText: 'Cancelar'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            window.location.href = this.href; // usa la ruta absoluta que ya tenías
+        }
+    });
+});
+</script>
+
+    
 </body>
 </html>

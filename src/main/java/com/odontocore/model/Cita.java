@@ -9,21 +9,25 @@ public class Cita {
     private String estadoCita;
     private int idPaciente;
     private int idOdontologo;
+    private int idServicio;
 
     //objetos para mostrar información relacionada en las vistas
     private Paciente paciente;
     private Odontologo odontologo;
+   
+    private Servicio servicio;
 
     public Cita() {
     }
 
     //constructor 
-    public Cita(int idCita, Date fechaHora, String estadoCita, int idPaciente, int idOdontologo) {
+    public Cita(int idCita, Date fechaHora, String estadoCita, int idPaciente, int idOdontologo, int idServicio) {
         this.idCita = idCita;
         this.fechaHora = fechaHora;
         this.estadoCita = estadoCita;
         this.idPaciente = idPaciente;
         this.idOdontologo = idOdontologo;
+        this.setIdServicio(idServicio);
     }
 
     
@@ -83,6 +87,22 @@ public class Cita {
     public void setOdontologo(Odontologo odontologo) {
         this.odontologo = odontologo;
     }
+
+	public Servicio getServicio() {
+		return servicio;
+	}
+
+	public void setServicio(Servicio servicio) {
+		this.servicio = servicio;
+	}
+
+	public int getIdServicio() {
+		return idServicio;
+	}
+
+	public void setIdServicio(int idServicio) {
+		this.idServicio = idServicio;
+	}
 
     
 }

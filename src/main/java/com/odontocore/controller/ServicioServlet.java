@@ -69,9 +69,9 @@ public class ServicioServlet extends HttpServlet {
 
     private void registrarServicio(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         try {
-            String nombre = request.getParameter("txtNombreServicio");
-            String descripcion = request.getParameter("txtDescripcion");
-            double precio = Double.parseDouble(request.getParameter("txtPrecio"));
+        	String nombre = request.getParameter("nombre");
+        	String descripcion = request.getParameter("descripcion");
+        	double precio = Double.parseDouble(request.getParameter("precio"));
 
             Servicio nuevoServicio = new Servicio();
             nuevoServicio.setNombreServicio(nombre);
@@ -113,10 +113,10 @@ public class ServicioServlet extends HttpServlet {
 
     private void actualizarServicio(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
         try {
-            int id = Integer.parseInt(request.getParameter("txtIdServicioEdit"));
-            String nombre = request.getParameter("txtNombreServicioEdit");
-            String descripcion = request.getParameter("txtDescripcionEdit");
-            double precio = Double.parseDouble(request.getParameter("txtPrecioEdit"));
+            int id = Integer.parseInt(request.getParameter("idServicio"));
+            String nombre = request.getParameter("nombre");
+        	String descripcion = request.getParameter("descripcion");
+        	double precio = Double.parseDouble(request.getParameter("precio"));
 
             Servicio servicioActualizado = new Servicio();
             servicioActualizado.setIdServicio(id);
