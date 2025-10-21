@@ -27,25 +27,7 @@
         </a>
     </div>
 
-    <!-- Mensajes -->
-    <%
-        if (request.getAttribute("mensajeExito") != null) {
-    %>
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            <%= request.getAttribute("mensajeExito") %>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    <%
-        }
-        if (request.getAttribute("mensajeError") != null) {
-    %>
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            <%= request.getAttribute("mensajeError") %>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    <%
-        }
-    %>
+ 
 
     <!-- Tabla -->
     <div class="card shadow-sm">
@@ -92,7 +74,7 @@
                                         onclick="mostrarDetalle('<%= c.getPaciente().getNombres() %> <%= c.getPaciente().getApellidos() %>', '<%= c.getOdontologo().getNombres() %> <%= c.getOdontologo().getApellidos() %>', '<%= c.getServicio().getNombreServicio() %>', '<%= new java.text.SimpleDateFormat("dd/MM/yyyy HH:mm").format(c.getFechaHora()) %>', '<%= c.getEstadoCita() %>')">
                                     🔍 Ver
                                 </button>
-                                <a href="CitaServlet?accion=cargarEditar&idCita=<%= c.getIdCita() %>" class="btn btn-sm btn-primary">✏️ Editar</a>
+                                <a href="CitaServlet?accion=editar&idCita=<%= c.getIdCita() %>" class="btn btn-sm btn-primary">✏️ Editar</a>
                                 <button class="btn btn-sm btn-danger" onclick="confirmarEliminacion(<%= c.getIdCita() %>)">🗑️ Eliminar</button>
                                 <% if (!c.getEstadoCita().equalsIgnoreCase("Confirmada")) { %>
                                     <button class="btn btn-sm btn-success" onclick="cambiarEstado(<%= c.getIdCita() %>, 'confirmar')">✅ Confirmar</button>
@@ -218,18 +200,27 @@
 
             <!-- Servicio -->
             <div class="mb-3">
-                <label class="form-label">Servicio</label>
-                <select class="form-select" name="cmbServicio" required>
-                    <option value="">Seleccione...</option>
-                    <% 
-                        List<Servicio> listaServicios = (List<Servicio>) request.getAttribute("listaServicios");
-                        for (Servicio s : listaServicios) { 
-                    %>
-                        <option value="<%= s.getIdServicio() %>" <%= cita != null && cita.getServicio().getIdServicio() == s.getIdServicio() ? "selected" : "" %>>
-                            <%= s.getNombreServicio() %>
-                        </option>
-                    <% } %>
-                </select>
+                
+                    <%
+    List<Servicio> listaServicios = (List<Servicio>) request.getAttribute("listaServicios");
+    Cita citaEncontrada = (Cita) request.getAttribute("citaEditar");
+    Integer idServicioSeleccionado = (citaEncontrada != null && cita.getServicio() != null)
+        ? cita.getServicio().getIdServicio()
+        : null;
+%>
+</select>
+
+	<select name="cmbServicio" class="form-select" required>
+    <option value="">Seleccione un servicio</option>
+    <% if (listaServicios != null) {
+           for (Servicio s : listaServicios) { %>
+        <option value="<%= s.getIdServicio() %>"
+            <%= (idServicioSeleccionado != null && idServicioSeleccionado.equals(s.getIdServicio())) ? "selected" : "" %>>
+            <%= s.getNombreServicio() %>
+        </option>
+    <%   }
+       } %>
+	</select>
             </div>
 
             <!-- Fecha/Hora -->
@@ -333,5 +324,36 @@ function mostrarDetalle(paciente, odontologo, servicio, fecha, estado) {
     });
 </script>
 <% } %>
+
+<script>
+    <% if (request.getAttribute("citaEditar") != null) { %>
+        const modalEditar = new bootstrap.Modal(document.getElementById('modalEditarCita'));
+        modalEditar.show();
+    <% } %>
+</script>
+
+<% if (request.getAttribute("mensajeExito") != null) { %>
+<script>
+Swal.fire({
+    title: "¡Actualización exitosa!",
+    text: "<%= request.getAttribute("mensajeExito") %>",
+    icon: "success",
+    confirmButtonColor: "#3085d6",
+    confirmButtonText: "Aceptar"
+});
+</script>
+<% } else if (request.getAttribute("mensajeError") != null) { %>
+<script>
+Swal.fire({
+    title: "Error",
+    text: "<%= request.getAttribute("mensajeError") %>",
+    icon: "error",
+    confirmButtonColor: "#d33",
+    confirmButtonText: "Aceptar"
+});
+</script>
+<% } %>
+
+
 </body>
 </html>

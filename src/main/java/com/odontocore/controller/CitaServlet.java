@@ -59,13 +59,14 @@ public class CitaServlet extends HttpServlet {
             case "listar":
                 listarTodasCitas(request, response);
                 break;
-            case "cargarEditar":
+            case "editar":
                 cargarCitaEditar(request, response);
                 break;
 
                 
             case "actualizar":
                 actualizarCita(request, response);
+                request.setAttribute("mensajeExito", "La cita se actualizó correctamente ✅");
                 break;
 
             case "confirmar":
@@ -287,6 +288,14 @@ public class CitaServlet extends HttpServlet {
 
     private void actualizarCita(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+    	
+    	System.out.println("➡️ Entrando a actualizarCita...");
+    	System.out.println("idCita = " + request.getParameter("idCita"));
+    	System.out.println("cmbPaciente = " + request.getParameter("cmbPaciente"));
+    	System.out.println("cmbOdontologo = " + request.getParameter("cmbOdontologo"));
+    	System.out.println("cmbServicio = " + request.getParameter("cmbServicio"));
+    	System.out.println("txtFechaHora = " + request.getParameter("txtFechaHora"));
+    	System.out.println("cmbEstado = " + request.getParameter("cmbEstado"));
 
         try {
             int idCita = Integer.parseInt(request.getParameter("idCita"));
@@ -326,21 +335,29 @@ public class CitaServlet extends HttpServlet {
     private void cargarCitaEditar(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
-        try {
-        	int idCita = Integer.parseInt(request.getParameter("idCita"));
-        	Cita citaEditar = citaDAO.buscarPorId(idCita);
-        	request.setAttribute("citaEditar", citaEditar);
-        	request.setAttribute("listaPacientes", pacienteDAO.listar());
-        	request.setAttribute("listaOdontologos", odontologoDAO.listarTodos());
-        	request.setAttribute("listaServicios", servicioDAO.listar());
-        	request.getRequestDispatcher("Vistas/admin/gestionarCita.jsp").forward(request, response);
+    	 try {
+    	        int idCita = Integer.parseInt(request.getParameter("idCita"));
+    	        Cita citaEditar = citaDAO.buscarPorId(idCita);
 
-        } catch (Exception e) {
-            e.printStackTrace();
-            request.setAttribute("mensajeError", "No se pudo cargar la cita: " + e.getMessage());
-            listarTodasCitas(request, response);
-        }
+    	        // 🟩 Esta línea carga la lista completa de citas
+    	        request.setAttribute("listaCitas", citaDAO.listarTodas());
+
+    	        // 🟩 También cargamos las listas de apoyo para los combos
+    	        request.setAttribute("listaPacientes", pacienteDAO.listar());
+    	        request.setAttribute("listaOdontologos", odontologoDAO.listarTodos());
+    	        request.setAttribute("listaServicios", servicioDAO.listar());
+
+    	        // 🟩 Enviamos la cita seleccionada para el modal
+    	        request.setAttribute("citaEditar", citaEditar);
+
+    	        // 🟩 Volvemos al mismo JSP
+    	        request.getRequestDispatcher("Vistas/admin/gestionarCita.jsp").forward(request, response);
+
+    	    } catch (Exception e) {
+    	        e.printStackTrace();
+    	        request.setAttribute("mensajeError", "No se pudo cargar la cita: " + e.getMessage());
+    	        listarTodasCitas(request, response);
+    	    }
+
     }
-
-
 }
