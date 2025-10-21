@@ -75,6 +75,10 @@
                                     🔍 Ver
                                 </button>
                                 <a href="CitaServlet?accion=editar&idCita=<%= c.getIdCita() %>" class="btn btn-sm btn-primary">✏️ Editar</a>
+                                <a href="CitaServlet?accion=generarPDF&idCita=<%= c.getIdCita() %>" 
+								   	class="btn btn-sm btn-danger">
+								   🧾 Descargar PDF
+								</a>
                                 <button class="btn btn-sm btn-danger" onclick="confirmarEliminacion(<%= c.getIdCita() %>)">🗑️ Eliminar</button>
                                 <% if (!c.getEstadoCita().equalsIgnoreCase("Confirmada")) { %>
                                     <button class="btn btn-sm btn-success" onclick="cambiarEstado(<%= c.getIdCita() %>, 'confirmar')">✅ Confirmar</button>

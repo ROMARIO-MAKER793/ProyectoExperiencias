@@ -62,7 +62,9 @@ public class CitaServlet extends HttpServlet {
             case "editar":
                 cargarCitaEditar(request, response);
                 break;
-
+            case "generarPDF":
+                generarReportePDF(request, response);
+                break;
                 
             case "actualizar":
                 actualizarCita(request, response);
@@ -360,4 +362,110 @@ public class CitaServlet extends HttpServlet {
     	    }
 
     }
+    
+    private void generarReportePDF(HttpServletRequest request, HttpServletResponse response)
+            throws ServletException, IOException {
+        try {
+            int idCita = Integer.parseInt(request.getParameter("idCita"));
+            Cita cita = citaDAO.buscarPorId(idCita);
+
+            if (cita == null) {
+                response.getWriter().println("❌ No se encontró la cita.");
+                return;
+            }
+
+            // ==============================
+            // CONFIGURACIÓN DE RESPUESTA PDF
+            // ==============================
+            response.setContentType("application/pdf");
+            response.setHeader("Content-Disposition", "attachment; filename=Cita_" + idCita + ".pdf");
+
+            com.itextpdf.text.Document document = new com.itextpdf.text.Document();
+            com.itextpdf.text.pdf.PdfWriter.getInstance(document, response.getOutputStream());
+            document.open();
+
+            // ==============================
+            // ENCABEZADO CON LOGO
+            // ==============================
+            String logoPath = request.getServletContext().getRealPath("/img/LogoOdontoCore.jpg");
+            try {
+                com.itextpdf.text.Image logo = com.itextpdf.text.Image.getInstance(logoPath);
+                logo.scaleAbsolute(90, 90);
+                logo.setAlignment(com.itextpdf.text.Element.ALIGN_LEFT);
+                document.add(logo);
+            } catch (Exception e) {
+                document.add(new com.itextpdf.text.Paragraph("⚠️ Logo no disponible."));
+            }
+
+            // ==============================
+            // FUENTES Y ESTILOS
+            // ==============================
+            com.itextpdf.text.Font tituloFont = new com.itextpdf.text.Font(
+                    com.itextpdf.text.Font.FontFamily.HELVETICA, 18, com.itextpdf.text.Font.BOLD);
+            com.itextpdf.text.Font subtituloFont = new com.itextpdf.text.Font(
+                    com.itextpdf.text.Font.FontFamily.HELVETICA, 14, com.itextpdf.text.Font.BOLDITALIC);
+            com.itextpdf.text.Font textoFont = new com.itextpdf.text.Font(
+                    com.itextpdf.text.Font.FontFamily.HELVETICA, 12);
+            com.itextpdf.text.Font infoFont = new com.itextpdf.text.Font(
+                    com.itextpdf.text.Font.FontFamily.HELVETICA, 11, com.itextpdf.text.Font.NORMAL, new com.itextpdf.text.BaseColor(60, 60, 60));
+
+            // ==============================
+            // CABECERA DEL DOCUMENTO
+            // ==============================
+            document.add(new com.itextpdf.text.Paragraph("CLÍNICA DENTAL ODONTOCORE 🦷", tituloFont));
+            document.add(new com.itextpdf.text.Paragraph("Cuidado y estética dental con profesionales certificados.", infoFont));
+            document.add(new com.itextpdf.text.Paragraph(" "));
+
+            com.itextpdf.text.Paragraph linea = new com.itextpdf.text.Paragraph("──────────────────────────────────────");
+            linea.setAlignment(com.itextpdf.text.Element.ALIGN_CENTER);
+            document.add(linea);
+
+            document.add(new com.itextpdf.text.Paragraph("📄 DETALLE DE LA CITA", subtituloFont));
+            document.add(new com.itextpdf.text.Paragraph(" "));
+
+            // ==============================
+            // INFORMACIÓN DETALLADA
+            // ==============================
+            document.add(new com.itextpdf.text.Paragraph("👤 Paciente:  " +
+                    cita.getPaciente().getNombres() + " " + cita.getPaciente().getApellidos(), textoFont));
+
+            document.add(new com.itextpdf.text.Paragraph("🧑‍⚕️ Odontólogo:  " +
+                    cita.getOdontologo().getNombres() + " " + cita.getOdontologo().getApellidos(), textoFont));
+
+            if (cita.getServicio() != null && cita.getServicio().getNombreServicio() != null) {
+                document.add(new com.itextpdf.text.Paragraph("💼 Servicio:  " +
+                        cita.getServicio().getNombreServicio(), textoFont));
+            } else {
+                document.add(new com.itextpdf.text.Paragraph("💼 Servicio:  No especificado", textoFont));
+            }
+
+            document.add(new com.itextpdf.text.Paragraph("🕒 Fecha y hora:  " +
+                    cita.getFechaHora().toString(), textoFont));
+
+            document.add(new com.itextpdf.text.Paragraph("📋 Estado de la cita:  " +
+                    cita.getEstadoCita(), textoFont));
+
+            document.add(new com.itextpdf.text.Paragraph(" "));
+            document.add(new com.itextpdf.text.Paragraph("💬 Observaciones: ________________________________", textoFont));
+            document.add(new com.itextpdf.text.Paragraph(" "));
+
+            // ==============================
+            // PIE DE PÁGINA
+            // ==============================
+            document.add(new com.itextpdf.text.Paragraph("──────────────────────────────────────"));
+            document.add(new com.itextpdf.text.Paragraph("Gracias por confiar en OdontoCore 🦷", subtituloFont));
+            document.add(new com.itextpdf.text.Paragraph("📞 Tel: (01) 555-4321  |  ✉ contacto@odontocore.com", infoFont));
+            document.add(new com.itextpdf.text.Paragraph("🏥 Av. Salud 123 - Lima, Perú", infoFont));
+            document.add(new com.itextpdf.text.Paragraph(" "));
+
+            document.close();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            response.getWriter().println("⚠️ Error generando PDF: " + e.getMessage());
+        }
+    }
+
+
+
 }

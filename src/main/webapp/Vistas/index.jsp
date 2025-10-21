@@ -101,7 +101,7 @@ response.setDateHeader("Expires", 0); // Proxies
                 <li class="nav-item"><a class="nav-link" href="#">🧾 Servicios</a></li>
                 <li class="nav-item"><a class="nav-link" href="#">👩‍⚕️ Especialistas</a></li>
                 <li class="nav-item"><a class="nav-link btn btn-primary text-black px-3 ms-2" href="login.jsp">🔐 Iniciar sesión</a></li>
-                <li class="nav-item"><a class="nav-link btn btn-success text-black px-3 ms-2" href="admin/gestionarUsuarios.jsp">📝 Registrar</a></li>
+                
             </ul>
         </div>
     </div>

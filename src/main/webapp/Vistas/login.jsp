@@ -1,4 +1,6 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
+<%@ page import="java.util.List" %>
+<%@ page import="com.odontocore.model.Usuario" %>
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -84,46 +86,35 @@
   <div class="card-body">
 
     <form action="${pageContext.request.contextPath}/UsuarioServlet" method="post">
-      <input type="hidden" name="accion" value="login">
+  <input type="hidden" name="accion" value="login">
 
-      <%
-          String mensajeError = (String) request.getAttribute("mensajeError");
-          if (mensajeError != null && !mensajeError.isEmpty()) {
-      %>
-          <div class="alert alert-danger" role="alert">
-              <%= mensajeError %>
-          </div>
-      <% } %>
-
-      <!-- Usuario -->
-      <div class="mb-3">
-        <label for="txtUsuario" class="form-label">Usuario</label>
-        <div class="input-group">
-          <span class="input-group-text"><svg width="18" height="18" fill="currentColor"><use href="#i-user"/></svg></span>
-          <input type="text" id="txtUsuario" name="txtUsuario" class="form-control is-icon" required autofocus autocomplete="username">
-        </div>
-      </div>
-
-      <!-- Contraseña -->
-      <div class="mb-3">
-        <label for="txtPassword" class="form-label">Contraseña</label>
-        <div class="input-group">
-          <span class="input-group-text"><svg width="18" height="18" fill="currentColor"><use href="#i-lock"/></svg></span>
-          <input type="password" id="txtPassword" name="txtPassword" class="form-control is-icon" required autocomplete="current-password">
-        </div>
-      </div>
-
-      <div class="d-grid">
-        <button type="submit" class="btn btn-primary">Ingresar</button>
-      </div>
-
-      <div class="text-center mt-3">
-        <a href="#" class="text-decoration-none">¿Olvidaste tu contraseña?</a>
-      </div>
-    </form>
-
+  <!-- Campo Usuario -->
+  <div class="mb-3">
+    <label for="txtUsuario" class="form-label">Usuario</label>
+    <div class="input-group">
+      <span class="input-group-text"><svg width="18" height="18" fill="currentColor"><use href="#i-user"/></svg></span>
+      <input type="text" id="txtUsuario" name="txtUsuario" class="form-control is-icon" required autofocus autocomplete="username">
+    </div>
   </div>
-</div>
+
+  <!-- Campo Contraseña -->
+  <div class="mb-3">
+    <label for="txtPassword" class="form-label">Contraseña</label>
+    <div class="input-group">
+      <span class="input-group-text"><svg width="18" height="18" fill="currentColor"><use href="#i-lock"/></svg></span>
+      <input type="password" id="txtPassword" name="txtPassword" class="form-control is-icon" required autocomplete="current-password">
+    </div>
+  </div>
+
+  <div class="d-grid">
+    <button type="submit" class="btn btn-primary">Ingresar</button>
+  </div>
+
+  <div class="text-center mt-3">
+    <a href="#" class="text-decoration-none">¿Olvidaste tu contraseña?</a>
+  </div>
+</form>
+
 
 <!-- Sprite SVG -->
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none;">
@@ -133,5 +124,39 @@
 
 <!-- Bootstrap JS (opcional) -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<%
+  String mensajeError = (String) request.getAttribute("mensajeError");
+  if (mensajeError != null) {
+%>
+<script>
+Swal.fire({
+  icon: 'error',
+  title: 'Error de inicio de sesión',
+  text: '<%= mensajeError %>',
+  confirmButtonColor: '#007c91'
+});
+</script>
+<% } %>
+
+<%
+  Usuario usuario = (Usuario) session.getAttribute("usuarioLogueado");
+  if (usuario != null && request.getParameter("loginExitoso") != null) {
+%>
+<script>
+Swal.fire({
+  icon: 'success',
+  title: 'Bienvenido, <%= usuario.getNombreUsuario() %>!',
+  text: 'Inicio de sesión exitoso',
+  timer: 1500,
+  showConfirmButton: false
+});
+</script>
+<% } %>
+
+
 </body>
 </html>

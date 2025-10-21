@@ -129,12 +129,17 @@ public class CitaDAOImpl implements CitaDAO {
         Connection cn = null;
         PreparedStatement pstm = null;
         ResultSet rs = null;
-        //join para obtener datos relacionados
-        String sql = "SELECT c.*, p.nombres as paciente_nombres, p.apellidos as paciente_apellidos, " +
-                     "o.nombres as odonto_nombres, o.apellidos as odonto_apellidos " +
+
+        // 🔹 Incluimos Servicio, pero SIN romper nada del CRUD actual
+        String sql = "SELECT c.*, " +
+                     "p.nombres AS paciente_nombres, p.apellidos AS paciente_apellidos, " +
+                     "o.nombres AS odonto_nombres, o.apellidos AS odonto_apellidos, " +
+                     "s.idServicio AS servicio_id, s.nombreServicio AS servicio_nombre " +
                      "FROM Cita c " +
                      "JOIN Paciente p ON c.idPaciente = p.idPaciente " +
                      "JOIN Odontologo o ON c.idOdontologo = o.idOdontologo " +
+                     "LEFT JOIN CitaServicio cs ON c.idCita = cs.idCita " +
+                     "LEFT JOIN Servicio s ON cs.idServicio = s.idServicio " +
                      "WHERE c.idCita = ?";
 
         try {
@@ -145,6 +150,14 @@ public class CitaDAOImpl implements CitaDAO {
 
             if (rs.next()) {
                 citaEncontrada = mapResultSetToCita(rs);
+
+                // 🧩 Agregamos el servicio si existe
+                if (rs.getInt("servicio_id") != 0) {
+                    Servicio servicio = new Servicio();
+                    servicio.setIdServicio(rs.getInt("servicio_id"));
+                    servicio.setNombreServicio(rs.getString("servicio_nombre"));
+                    citaEncontrada.setServicio(servicio);
+                }
             }
         } catch (SQLException e) {
             System.err.println("Error al buscar cita por ID: " + e.getMessage());

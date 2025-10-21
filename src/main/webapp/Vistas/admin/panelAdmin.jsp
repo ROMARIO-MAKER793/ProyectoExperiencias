@@ -146,7 +146,7 @@ response.setDateHeader("Expires", 0);
             <li><a href="<%= request.getContextPath() %>/PacienteServlet?accion=listar" target="contentFrame"><span class="emoji">👩‍⚕️</span> <span class="label">Pacientes</span></a></li>
             <li><a href="<%= request.getContextPath() %>/ServicioServlet?accion=listar" target="contentFrame"><span class="emoji">👩‍⚕️</span> <span class="label">Servicio</span></a></li>  
             <li><a href="<%= request.getContextPath() %>/CitaServlet?accion=listar" target="contentFrame"><span class="emoji">📅</span> <span class="label">Citas</span></a></li>
-            <li><a href="#" onclick="loadPage('<%= base %>/Vistas/pago/gestionarPagos.jsp')"><span class="emoji">💳</span> <span class="label">Pagos</span></a></li>
+            <li><a href="<%= request.getContextPath() %>/Vistas/pago/gestionarPagos.jsp')"><span class="emoji">🧾</span> <span class="label">Reportes</span></a></li>
             <li><a href="#" onclick="loadPage('<%= base %>/Vistas/admin/configuracion.jsp')"><span class="emoji">⚙️</span> <span class="label">Configuración</span></a></li>
             <li><a href="<%= request.getContextPath() %>/UsuarioServlet?accion=logout" id="btnLogout"><span class="emoji">🚪</span> <span class="label">Cerrar sesión</span></a></li>
         </ul>

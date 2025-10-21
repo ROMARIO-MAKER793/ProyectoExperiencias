@@ -10,6 +10,9 @@ public class Cita {
     private int idPaciente;
     private int idOdontologo;
     private int idServicio;
+    
+    private String nombreServicio;
+    private double precioServicio;
 
     //objetos para mostrar información relacionada en las vistas
     private Paciente paciente;
@@ -103,6 +106,11 @@ public class Cita {
 	public void setIdServicio(int idServicio) {
 		this.idServicio = idServicio;
 	}
+	
+	public String getNombreServicio() { return nombreServicio; }
+	public void setNombreServicio(String nombreServicio) { this.nombreServicio = nombreServicio; }
 
+	public double getPrecioServicio() { return precioServicio; }
+	public void setPrecioServicio(double precioServicio) { this.precioServicio = precioServicio; }
     
 }

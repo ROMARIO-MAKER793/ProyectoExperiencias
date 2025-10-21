@@ -74,10 +74,10 @@ public class UsuarioServlet extends HttpServlet {
             HttpSession session = request.getSession();
             session.setAttribute("usuarioLogueado", usuarioValidado);
             session.setAttribute("rolUsuario", usuarioValidado.getRol());
-            response.sendRedirect("Vistas/admin/panelAdmin.jsp");
+            response.sendRedirect("Vistas/admin/panelAdmin.jsp?loginExitoso=true");
         } else {
             request.setAttribute("mensajeError", "Usuario o contraseña incorrectos.");
-            request.getRequestDispatcher("login.jsp").forward(request, response);
+            request.getRequestDispatcher("Vistas/login.jsp").forward(request, response);
         }
     }
 
